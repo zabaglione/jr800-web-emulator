@@ -19,11 +19,14 @@ const {chromium}=require('playwright');
    window.AudioContext=class extends Original{createBufferSource(){const node=super.createBufferSource(),start=node.start.bind(node);node.start=(...args)=>{const samples=node.buffer?.getChannelData(0);if(samples)window.iceAudio.push({t:performance.now(),samples:Array.from(samples),rate:node.buffer.sampleRate});return start(...args);};return node;}};
   });
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
-  await page.goto(base+'?program=ice-route');await page.waitForFunction(()=>document.querySelector('#program-launch-status').textContent.includes('Select your local BASIC ROM'));
-  const synthetic=Buffer.alloc(32768,1);synthetic.set([0x20,0xfe]);synthetic[32766]=0x80;synthetic[32767]=0;
-  const rom=process.env.JR800_GAME_ROM?await fs.readFile(process.env.JR800_GAME_ROM):synthetic;
-  await page.locator('#browser-calendar-startup').uncheck();await page.locator('#jr8rom-file').setInputFiles({name:'owner.rom',mimeType:'application/octet-stream',buffer:rom});await page.locator('#boot-basic').click();
-  await page.waitForFunction(()=>document.querySelector('#saved-rom-status').textContent.includes('Remembered ROM:'));
+  if(process.env.JR800_GAME_ROM){
+   await page.goto(base);
+   await page.waitForFunction(()=>document.querySelector('#status').dataset.tone==='ready');
+   await page.locator('#browser-calendar-startup').uncheck();
+   await page.locator('#jr8rom-file').setInputFiles(process.env.JR800_GAME_ROM);
+   await page.locator('#boot-basic').click();
+   await page.waitForFunction(()=>document.querySelector('#saved-rom-status').textContent.includes('Remembered ROM:'));
+  }
   await page.goto(base+'?program=ice-route');await page.waitForFunction(()=>document.querySelector('#status').dataset.tone==='running'&&Number(document.querySelector('#cycles').textContent)>800000);
   await page.locator('#lcd-panel').click();
   const tap=async key=>{await page.keyboard.down(key);await page.waitForTimeout(65);await page.keyboard.up(key);};

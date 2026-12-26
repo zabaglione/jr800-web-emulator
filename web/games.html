@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>JR-800 | Game library</title>
+    <link rel="stylesheet" href="../assets/@revision@/styles.css">
+    <style>
+        body { max-width: 1440px; padding: 1.5rem clamp(1rem, 3vw, 3rem); margin: auto; }
+        header, nav, footer { display: flex; align-items: center; gap: 0.65rem 1.4rem; flex-wrap: wrap; }
+        header { justify-content: space-between; }
+        a { color: var(--accent); text-underline-offset: 0.25rem; }
+        header a { text-decoration: none; font-weight: 650; }
+        h1 { margin: 1.5rem 0 0.7rem; font-size: clamp(2rem, 5vw, 3.4rem); }
+        p { margin: 0.3rem 0; line-height: 1.6; color: #cad5de; }
+        strong { color: var(--accent-strong); font-size: clamp(1rem, 4vw, 1.1rem); text-wrap: balance; }
+        nav { padding: 1.3rem 0; border-bottom: 1px solid var(--line-strong); }
+        main { width: 100%; margin: 0; }
+        section { padding: 2rem 0 0.6rem; scroll-margin: 0.5rem; }
+        h2 { font-size: 1.35rem; margin: 0 0 1rem; }
+        small { margin-left: 0.75rem; color: #afbec9; font-weight: 400; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 1rem; }
+        .grid a { display: block; border: 1px solid var(--line-strong); border-radius: 0.6rem; padding: 0.85rem; color: var(--text); background: var(--panel); text-decoration: none; }
+        .grid a:is(:hover, :focus-visible) { border-color: var(--accent); background: var(--panel-raised); }
+        img { display: block; width: 100%; height: auto; border-radius: 0.15rem; image-rendering: pixelated; }
+        b { display: flex; justify-content: space-between; align-items: center; margin-top: 0.8rem; font-size: 0.9rem; letter-spacing: 0.04em; }
+        b span { color: var(--accent); font-size: 0.82rem; }
+        footer { margin: 2rem 0; }
+    </style>
+</head>
+<body id="top">
+    <header>
+        <a href="../">JR-800 Emulator</a>
+        <button id="language-toggle" type="button" hidden></button>
+    </header>
+    <main>
+        <h1>Game library</h1>
+        <p><strong>Without an original ROM, games use the built-in ROM.</strong></p>
+        <p>Select a game, click the LCD, then press SPACE.</p>
+        <p>A saved ROM takes priority. BASIC requires an original ROM.</p>
+        <p><a href="https://github.com/zabaglione/jr800-web-emulator/wiki">Controls and guides</a> · <a href="../videos/">Gameplay videos</a></p>
+        <nav>@genres@</nav>
+        @sections@
+    </main>
+    <footer><a href="#top">Back to top</a></footer>
+    <script type="module">
+        import {createWebUiLocalizer, languageToggleLabel, loadJapaneseMessages, preferredWebUiLanguage} from "../assets/@revision@/i18n.mjs";
+        const messages = await loadJapaneseMessages("../assets/@revision@/locale-ja.json");
+        const localizer = createWebUiLocalizer(messages, preferredWebUiLanguage(navigator.languages));
+        localizer.bindDocument(document);
+        const toggle = document.getElementById("language-toggle");
+        toggle.hidden = false;
+        toggle.textContent = languageToggleLabel(localizer.language);
+        toggle.addEventListener("click", () => {
+            localizer.setLanguage(localizer.language === "ja" ? "en" : "ja");
+            toggle.textContent = languageToggleLabel(localizer.language);
+        });
+    </script>
+</body>
+</html>

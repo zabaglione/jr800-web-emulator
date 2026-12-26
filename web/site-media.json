@@ -259,7 +259,7 @@
     {
       "source": "docs/games/videos/index.html",
       "target": "videos/index.html",
-      "sha256": "1bea40130fe20ee9f58c9829b0687e0b18fb264bf2f8f35116f906b6f829252c"
+      "sha256": "8694ece04d9f145f4dfc53b6a0ac9a7efc29346e7f5b2dac1fdffcf4463491a4"
     },
     {
       "source": "docs/games/videos/catalog.json",

@@ -10,7 +10,6 @@
 <body>
     <header class="app-header">
         <div>
-            <p class="eyebrow">Local emulation workspace</p>
             <h1>JR-800 Emulator</h1>
         </div>
         <div class="header-actions">
@@ -21,6 +20,11 @@
     </header>
 
     <main>
+        <div class="game-access">
+            <a href="./games/">Game library</a>
+            <p id="program-launch-status" role="status" hidden></p>
+            <p class="game-intro"><strong>Without an original ROM, games use the built-in ROM.</strong> <span>Select a game to start. BASIC requires an original ROM.</span></p>
+        </div>
         <section id="machine-console" class="machine-console" data-layout="device" aria-label="JR-800 emulation console">
             <header class="machine-console-heading">
                 <div class="machine-console-tools">
@@ -32,6 +36,10 @@
             </header>
         <article id="lcd-panel-card" class="panel lcd-panel-card" aria-label="LCD">
             <p id="screen-activation-hint" class="screen-activation-hint" role="status" hidden>Click the screen to start playing.</p>
+            <p id="program-ended" class="screen-activation-hint" role="status" hidden>
+                <span>Program ended</span>
+                <button id="restart-program" type="button" hidden>Restart program</button>
+            </p>
             <div class="lcd-display-frame">
                 <aside class="lcd-indicator-rail lcd-page-rail" aria-label="Page indicators">
                     <p class="lcd-rail-title">PAGE</p>
@@ -208,15 +216,17 @@
                     <p class="section-index">02</p>
                     <h2 id="load-heading">Target image</h2>
                 </div>
-                <p>Choose a local ROM or use the remembered ROM, then start BASIC or a RAM program.</p>
+                <p>Use the built-in ROM for standalone machine code. BASIC requires a local ROM.</p>
             </div>
-            <p id="program-launch-status" role="status" hidden></p>
             <p id="program-launch-source" hidden><a href="https://github.com/zabaglione/jr800-web-emulator/tree/main/games">Buildable source</a></p>
             <div class="loader-grid">
                 <article class="loader-card">
                     <div class="loader-card-heading">
                         <h3>JR-800 hardware model</h3>
                         <span class="chip">J8R / RAW</span>
+                    </div>
+                    <div class="rom-run-actions">
+                        <button id="load-builtin" type="button" disabled>Load built-in ROM (machine code only)</button>
                     </div>
                     <p>Load one owner-provided J8R container or 32 KiB raw ROM for addresses $8000-$FFFF.</p>
                     <p id="saved-rom-status" role="status">No ROM remembered in this browser.</p>

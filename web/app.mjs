@@ -21,6 +21,7 @@ import {
     normalizeLcdAppearance,
 } from "./lcd-panel-view.mjs";
 import {requestedProgram, fetchCatalogProgram} from "./program-launch.mjs";
+import {machineCodeRom, machineCodeProgramEnded} from "./machine-code-rom.mjs";
 import {jr800KeyForHostCode} from "./keyboard-input.mjs";
 import {savedProgramFilename} from "./program-save-view.mjs";
 import {readSavedRom, writeSavedRom, deleteSavedRom} from "./rom-storage.mjs";
@@ -147,7 +148,8 @@ const elements = Object.fromEntries(
     [
         "status", "language-toggle", "sound-toggle", "application-file", "debug-file",
         "stack-pointer", "load",
-        "jr8rom-file", "raw-rom-warning", "boot-basic", "load-rom",
+        "jr8rom-file", "raw-rom-warning", "boot-basic", "load-rom", "load-builtin",
+        "program-ended", "restart-program",
         "saved-rom-status", "forget-rom", "program-launch-status", "program-launch-source",
         "ignore-unsupported-io", "ignored-io-access-count", "browser-calendar-startup",
         "resume-machine", "pause-basic", "power-on", "power-off",
@@ -231,7 +233,7 @@ if (virtualLegendButtons.size !== Jr800VirtualLegendKeys.length
 
 let initialized = false;
 let catalogProgram = null;
-let catalogLaunchPending = false;
+let usingBuiltinRom = false;
 let loaded = false;
 let running = false;
 let machineKind = "synthetic";
@@ -338,7 +340,10 @@ function updateSoundToggle() {
 function updateScreenActivationHint() {
     const audioNeedsActivation = audioOutput.enabled
         && audioOutput.context?.state !== "running";
-    elements["screen-activation-hint"].hidden = !loaded || machineKind !== "jr800"
+    const ended = usingBuiltinRom && machineCodeProgramEnded(lastSnapshot?.state);
+    elements["program-ended"].hidden = !ended;
+    elements["restart-program"].hidden = !catalogProgram;
+    elements["screen-activation-hint"].hidden = ended || !loaded || machineKind !== "jr800"
         || (!audioNeedsActivation && !hostKeyboardTargetIsInteractive(document.activeElement));
 }
 
@@ -364,6 +369,7 @@ function switchLanguage() {
     updateLanguageToggle();
     updateSoundToggle();
     renderSavedRom();
+    renderCatalogProgram();
     applyLcdAppearance();
     if (lastSnapshot !== null) {
         render(lastSnapshot);
@@ -394,7 +400,8 @@ function renderVirtualKeyboardLegends() {
     const modifiers = {
         shift: virtualKeyboardState.isPressed("shift"),
         control: virtualKeyboardState.isPressed("control"),
-        ...virtualKeyboardModes(lastSnapshot?.lcdIndicators ?? null),
+        // A standalone program has no BASIC character mode or ROM key faces.
+        ...virtualKeyboardModes(usingBuiltinRom ? null : lastSnapshot?.lcdIndicators ?? null),
     };
     for (const [key, button] of virtualLegendButtons) {
         const {label, characterCode, blank} = virtualKeyboardLegend(key, modifiers);
@@ -510,6 +517,8 @@ function setControls() {
     elements.load.disabled = !initialized || running || romOperationPending;
     elements["load-rom"].disabled = !initialized || running || romOperationPending;
     elements["boot-basic"].disabled = elements["load-rom"].disabled;
+    elements["load-builtin"].disabled = elements["load-rom"].disabled;
+    elements["restart-program"].disabled = elements["load-rom"].disabled;
     elements["forget-rom"].disabled = !initialized || romOperationPending;
     elements["load-program"].disabled = !loaded || running
         || machineKind !== "jr800";
@@ -577,6 +586,7 @@ function setControls() {
         || machineKind !== "synthetic";
     elements.pause.disabled = !running;
     elements["resume-machine"].disabled = !loaded || running
+        || (usingBuiltinRom && machineCodeProgramEnded(lastSnapshot?.state))
         || machineKind !== "jr800";
     elements["pause-basic"].disabled = !running
         || machineKind !== "jr800";
@@ -1415,8 +1425,9 @@ async function loadJr800Machine(romFile, configuration, calendarDateTime) {
     romOperationPending = true;
     setControls();
     try {
-        const format = romFileFormat(romFile);
-        const romData = format === "jr8rom"
+        const builtin = romFile === null;
+        const format = builtin ? "builtin" : romFileFormat(romFile);
+        const romData = builtin ? machineCodeRom().buffer : format === "jr8rom"
             ? await readJr8rom(romFile)
             : await readRawRom(romFile);
         const initialView = {memoryAddress: 0x8000, memoryLength: 32};
@@ -1431,8 +1442,11 @@ async function loadJr800Machine(romFile, configuration, calendarDateTime) {
             view: initialView,
         }, [romData]);
         machineKind = "jr800";
+        usingBuiltinRom = builtin;
+        catalogProgram = null;
+        renderCatalogProgram();
         elements["program-info"].textContent = "";
-        keyboardGlyphs = await client.request("keyboard-glyphs");
+        keyboardGlyphs = builtin ? null : await client.request("keyboard-glyphs");
         calendarAttached = configuration.calendarAddressSource !== undefined;
         restartWithBrowserCalendar = calendarDateTime !== undefined;
         loaded = true;
@@ -1443,7 +1457,7 @@ async function loadJr800Machine(romFile, configuration, calendarDateTime) {
         elements["breakpoint-address"].value = "$8000";
         elements["run-to-address"].value = "$8000";
         render(result);
-        await rememberRom(romFile);
+        if (!builtin) await rememberRom(romFile);
     } finally {
         romOperationPending = false;
         setControls();
@@ -1532,6 +1546,9 @@ elements.load.addEventListener("click", () => {
         }, transfer);
         basicRunContinuous = false;
         machineKind = "synthetic";
+        usingBuiltinRom = false;
+        catalogProgram = null;
+        renderCatalogProgram();
         keyboardGlyphs = null;
         calendarAttached = false;
         loaded = true;
@@ -1561,15 +1578,19 @@ elements["load-rom"].addEventListener("click", () => {
     }, "Loading local ROM").catch(() => {});
 });
 
+elements["load-builtin"].addEventListener("click", () => {
+    void perform(async () => {
+        basicRunContinuous = false;
+        await loadJr800Machine(null, applyBasicBootExperimentControls());
+        setStatus("Built-in ROM ready. Load a machine-code program.", "ready");
+    }, "Loading built-in ROM").catch(() => {});
+});
+
 elements["boot-basic"].addEventListener("click", () => {
     if (!rawRomLoadApproved()) {
         return;
     }
     void perform(async () => {
-        if (catalogProgram && catalogLaunchPending) {
-            await startCatalogProgram(true);
-            return;
-        }
         const romFile = selectedRomFile();
         const configuration = applyBasicBootExperimentControls();
         const calendarDateTime = elements["browser-calendar-startup"].checked
@@ -1584,40 +1605,53 @@ elements["boot-basic"].addEventListener("click", () => {
     });
 });
 
-async function startCatalogProgram(rawApproved = false) {
-    if (!catalogProgram || !catalogLaunchPending) return;
-    if (!rawApproved && !rawRomLoadApproved()) return;
+function renderCatalogProgram() {
+    elements["program-launch-status"].hidden = !catalogProgram;
+    elements["program-launch-source"].hidden = !catalogProgram;
+    if (!catalogProgram) return;
+    const {title, id} = catalogProgram.entry;
+    elements["program-launch-status"].textContent = translate(
+        usingBuiltinRom ? "{title} · Built-in ROM (machine code only)" : "{title} · Local ROM",
+        {title},
+    );
+    const source = elements["program-launch-source"].querySelector("a");
+    source.href = `https://github.com/zabaglione/jr800-web-emulator/tree/main/games/${id}`;
+}
+
+async function startCatalogProgram(program, romFile) {
     const configuration = applyBasicBootExperimentControls();
-    const calendarDateTime = elements["browser-calendar-startup"].checked
+    const calendarDateTime = romFile && elements["browser-calendar-startup"].checked
         ? browserCalendarDateTime() : undefined;
-    await loadJr800Machine(selectedRomFile(), configuration, calendarDateTime);
-    const application = catalogProgram.data.slice(0);
+    await loadJr800Machine(romFile, configuration, calendarDateTime);
+    const application = program.data.slice(0);
     const result = await client.request("load-program", {
         application, runAfterLoad: true, view: viewOptions(),
     }, [application]);
     releaseAllVirtualKeys(false);
     render(result);
-    catalogLaunchPending = false;
-    elements["program-launch-status"].textContent = translate("Starting {title}", {title: catalogProgram.entry.title});
+    catalogProgram = program;
+    renderCatalogProgram();
     await startBasicRun("Program running");
 }
 
+elements["restart-program"].addEventListener("click", () => {
+    if (!catalogProgram || !usingBuiltinRom) return;
+    void perform(() => startCatalogProgram(catalogProgram, null), "Loading program")
+        .then(() => elements["lcd-panel"].focus({preventScroll: true}))
+        .catch(() => {});
+});
+
 async function prepareCatalogLaunch() {
-    let id;
     try {
-        id = requestedProgram(location.search);
+        const id = requestedProgram(location.search);
         if (id === null) return;
-        elements["program-launch-status"].hidden = false;
-        elements["program-launch-source"].hidden = false;
-        catalogProgram = await fetchCatalogProgram(id);
-        const source = elements["program-launch-source"].querySelector("a");
-        source.href = `https://github.com/zabaglione/jr800-web-emulator/tree/main/games/${id}`;
-        catalogLaunchPending = true;
-        if (savedRom) await startCatalogProgram();
-        else elements["program-launch-status"].textContent = translate("Select your local BASIC ROM, then press Start BASIC to launch {title}.", {title: catalogProgram.entry.title});
+        const program = await fetchCatalogProgram(id);
+        // Never replace a session the user started while the download was pending.
+        if (loaded || romOperationPending) return;
+        const builtin = new URLSearchParams(location.search).get("rom") === "builtin";
+        await startCatalogProgram(program, builtin ? null : rememberedRomSelection);
     } catch (error) {
         elements["program-launch-status"].hidden = false;
-        elements["program-launch-source"].hidden = false;
         elements["program-launch-status"].textContent = translate(error.message);
         setStatus(error.message, "error");
     }
@@ -1644,6 +1678,8 @@ function loadHardwareProgram(runAfterLoad) {
             view: viewOptions(),
         }, [program]);
         basicRunContinuous = false;
+        catalogProgram = null;
+        renderCatalogProgram();
         releaseAllVirtualKeys(false);
         render(result);
         setControls();
@@ -1670,8 +1706,11 @@ elements.reset.addEventListener("click", () => {
         const calendarDateTime = machineKind === "jr800" && restartWithBrowserCalendar
             ? browserCalendarDateTime() : undefined;
         const snapshot = await client.request("reset", {view: viewOptions(), calendarDateTime});
+        catalogProgram = null;
+        renderCatalogProgram();
         elements["program-info"].textContent = "";
         render(snapshot);
+        setControls();
         setStatus("Machine restarted", "ready");
     }, "Resetting machine").catch(() => {});
 });
@@ -1722,14 +1761,15 @@ async function startRun(
     setControls();
 }
 
-async function startBasicRun(status = "BASIC running") {
+async function startBasicRun(status = usingBuiltinRom || catalogProgram ? "Program running" : "BASIC running") {
     basicRunContinuous = true;
     try {
         await startRun(
             "run",
             {},
             status,
-            Jr800BasicRunSlice,
+            // Check for a firmware exit promptly even when no IRQ is pending.
+            usingBuiltinRom ? {...Jr800BasicRunSlice, suspendedCycleLimit: 65_536} : Jr800BasicRunSlice,
         );
     } catch (error) {
         basicRunContinuous = false;
@@ -2176,6 +2216,9 @@ elements["force-power-off"].addEventListener("click", () => {
         running = false;
         loaded = false;
         machineKind = "synthetic";
+        usingBuiltinRom = false;
+        catalogProgram = null;
+        renderCatalogProgram();
         calendarAttached = false;
         releaseAllVirtualKeys(false);
         renderPoweredOff();
@@ -2307,6 +2350,13 @@ client.on("progress", (message) => render(message.snapshot));
 client.on("stopped", (message) => {
     running = false;
     render(message.snapshot);
+    if (usingBuiltinRom && machineCodeProgramEnded(message.snapshot.state)) {
+        basicRunContinuous = false;
+        audioOutput.reset();
+        setStatus("Program ended", "ready");
+        setControls();
+        return;
+    }
     if (basicRunContinuous && basicRunCanContinue(message.stop)
         && loaded && machineKind === "jr800") {
         void perform(() => startBasicRun()).catch(() => {

@@ -38,6 +38,9 @@ if(EMSCRIPTEN)
         set(GAME_CHECK_MODE smoke)
         set(GAME_REPLAY_PREFIX "smoke-")
     endif()
+    add_test(NAME machine_code_rom
+        COMMAND ${NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/machine_code_rom_test.mjs
+            $<TARGET_FILE_DIR:jr800_wasm> ${GAME_CHECK_MODE})
     foreach(game IN LISTS GAME_IDS)
         set(GAME_CHECK_SCRIPT ${PROJECT_SOURCE_DIR}/games/tools/check.mjs)
         if(game STREQUAL "poly-defender")

@@ -118,4 +118,37 @@ with tempfile.TemporaryDirectory() as directory:
     assert build(check=False).returncode != 0
     assert not list(output.rglob('*.rom'))
 
+    # Only catalogued titles go to the standalone library. A changed image
+    # must also change the main entry revision checked by the Pages workflow.
+    set_media([])
+    (source / 'games.html').write_text('@revision@ @genres@ @sections@')
+    titles = root / 'docs/games/titles'
+    titles.mkdir(parents=True)
+    png = b'\x89PNG\r\n\x1a\n'
+    (titles / 'demo.png').write_bytes(png)
+    (titles / 'unused.png').write_bytes(png)
+    program = source / 'demo.j8a'
+    program.write_bytes(b'fixture')
+    catalog = source / 'program-catalog.json'
+    entry = {'id': 'demo', 'title': 'A & B', 'genre': 'logic'}
+    catalog.write_text(json.dumps({'programs': [entry]}))
+    paths = [*assets, catalog, program]
+    build(paths)
+    library = output / 'games/index.html'
+    page = library.read_text()
+    assert f'assets/{page.split()[0]}/' in (output / 'index.html').read_text()
+    assert 'A &amp; B' in page and 'href="../?program=demo"' in page
+    assert [p.name for p in (output / 'games/titles').iterdir()] == ['demo.png']
+    (titles / 'demo.png').write_bytes(png + b'new')
+    build(paths)
+    assert library.read_text() != page
+    previous_page = library.read_bytes()
+    (titles / 'linked.png').symlink_to(titles / 'unused.png')
+    for ident in ('../demo', 'linked', 'missing'):
+        catalog.write_text(json.dumps({'programs': [dict(entry, id=ident)]}))
+        invalid = source / (Path(ident).name + '.j8a')
+        invalid.write_bytes(b'fixture')
+        assert build([*assets, catalog, invalid], check=False).returncode != 0
+        assert library.read_bytes() == previous_page
+
 print("Web bundle update, atomic entry, retained revision, media hash and asset scope checks passed")

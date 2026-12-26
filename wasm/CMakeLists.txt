@@ -106,6 +106,7 @@ if(EMSCRIPTEN)
         styles.css
         app.mjs
         program-launch.mjs
+        machine-code-rom.mjs
         i18n.mjs
         locale-ja.json
         audio-output.mjs

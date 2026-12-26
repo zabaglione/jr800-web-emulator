@@ -1,7 +1,8 @@
 # JR-800 ゲームライブラリー
 
-ひとりでじっくり考える。CPUと読み合う。タイミングを合わせて駆け抜ける。
-**52本**のゲームから、気になる画面と遊び方を見つけてください。
+**実機ROMがなくても、内蔵の互換ROMで全52本を遊べます。**
+[ゲーム一覧](https://zabaglione.github.io/jr800-web-emulator/games/)で作品を選ぶか、下の「プレイ」を押してください。液晶画面をクリックし、SPACEで開始します。
+保存済みの実機ROMがある場合はそちらを使います。BASICには実機ROMが必要です。
 
 [51作品のプレイ動画](https://zabaglione.github.io/jr800-web-emulator/videos/)も掲載しています。約30秒からの音声付き動画で、操作やゲームの雰囲気を確認できます。
 
@@ -19,8 +20,6 @@
 | [スポーツ・タイミング](https://github.com/zabaglione/jr800-web-emulator/wiki/Genre-Sports) | 5 | 狙いとタイミングが勝負。ボール、リズム、積み上げに挑戦。 |
 
 [タイトル順の全作品](https://github.com/zabaglione/jr800-web-emulator/wiki/All-Games) · [タイトル画面ギャラリー](#user-content-タイトル画面ギャラリー) · [はじめて遊ぶ方へ・共通操作](https://github.com/zabaglione/jr800-web-emulator/wiki/Controls)
-
-**ROMを設定済みなら「プレイ」からすぐに起動できます。** 開いた画面をマウスでクリックし、SPACEで始めてください。初回の準備は[こちら](https://github.com/zabaglione/jr800-web-emulator/wiki/Controls)。
 
 じっくり挑戦したい方には、[40面のパズルチャレンジ](https://github.com/zabaglione/jr800-web-emulator/wiki/Puzzle-Challenges)も。規定手数と追加目標を両立して、最高評価を狙えます。パスワードで続きから遊べます。
 
@@ -136,4 +135,4 @@ CPUとの読み合いから、一人でじっくり解く盤面パズルまで�
 
 [ページ先頭へ](#user-content-jr-800-ゲームライブラリー) · [共通操作と起動方法](https://github.com/zabaglione/jr800-web-emulator/wiki/Controls)
 
-ゲーム内の表示は英語です。JR-HuBASIC 1.0を使ったWebエミュレーターで確認しています。実機での動作・音声は未確認です。
+ゲーム内の表示は英語です。互換ROMでの確認範囲は共通操作のページをご覧ください。実機での動作・音声は未確認です。

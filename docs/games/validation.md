@@ -1,6 +1,16 @@
 # ゲームの検証記録
 
-2026-09-11〜15のゲーム更新を対象とする、エミュレーター上の結果です。実機性能、実機のLCD応答、カセット転送の証明ではありません。
+エミュレーター上の検証結果です。実機性能、実機のLCD応答、カセット転送は未検証です。
+
+## 機械語専用の互換ROM（2026-12-26）
+
+カタログの52本は変更前後でJ8AのSHA-256がすべて一致しました。実機ROMも実機の字形も使わず、以下をローカルで確認しました。
+
+- [WASMの実行検査](../../tests/machine_code_rom_test.mjs)では、RAMプログラムの読み込み後に `$8000–$FFFF` の全アドレスへデータ読み出しのウォッチポイントを設定しました。全52本でタイトル、SPACEを2回、テンキー6、BREAK終了まで該当する読み出しは0件でした。命令フェッチは別扱いです。再読み込み時のタイトルも初回と一致しました。
+- [Chromeの起動検査](../../tests/browser_program_launch_test.cjs)では、全52本でタイトル、PCと画面上のキー入力、音声再生の予約、BREAK終了を確認しました。51本は画面全体、立体が回転するPOLY DEFENDERは上端16行と下端8行をタイトル画像と照合しました。BOX SHIFTでは再起動ボタン、手元のJ8Aの読み込み、保存済みの合成ROMと互換ROMの切り替えも確認しました。
+- [ICE ROUTE](../../tests/browser_ice_route_test.cjs)と[STEP STRIKE、NUMBER RAIL、PIPE WEAVE、LINE FOUR](../../tests/browser_game_motion_test.cjs)では、キー入力でクリアまで進めて途中の描画とクリア音を検査しました。
+
+再現にはWASM Releaseをビルドし、`ctest --preset wasm-release -R '^machine_code_rom$'` を実行します。Chromeの検査はPlaywrightとChromeを用意し、`JR800_GAME_ROM` と `JR800_GAME_SITE_URL` を未設定にして `node tests/browser_program_launch_test.cjs build/wasm-release/web` を実行します。この検査の対象は上記の操作経路です。全ステージや実機ROMのルーチンを使う任意の機械語プログラムの互換性は保証しません。
 
 ## POLY DEFENDERのポリゴン表示強化（2026-09-15）
 

@@ -7,7 +7,7 @@ const {createServer}=require('node:http');
 const {pathToFileURL}=require('node:url');
 const {chromium}=require('playwright');
 (async()=>{
- const site=path.resolve(process.argv[2]??'build/wasm-release/web'),wasm=path.resolve('build/wasm-release/web-module');
+ const site=path.resolve(process.argv[2]??'build/wasm-release/web'),wasm=path.resolve(site,'../web-module');
  const out=path.resolve('build/motion-browser',process.env.JR800_GAME_SITE_URL?'public':'local');await fs.mkdir(out,{recursive:true});
  const {motionFixture}=await import(pathToFileURL(path.resolve('games/tools/motion_browser_fixture.mjs')));
  const fixtures=[];for(const id of ['step-strike','number-rail','pipe-weave','line-four'])fixtures.push(await motionFixture(wasm,path.resolve('build/games',id),id));
@@ -20,11 +20,14 @@ const {chromium}=require('playwright');
    window.AudioContext=class extends Original{createBufferSource(){const node=super.createBufferSource(),start=node.start.bind(node);node.start=(...args)=>{const a=node.buffer?.getChannelData(0);if(a)window.motionAudio.push({t:performance.now(),range:Math.max(...a)-Math.min(...a)});return start(...args);};return node;}};
   });
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
-  await page.goto(base+'?program=step-strike');await page.waitForFunction(()=>document.querySelector('#program-launch-status').textContent.includes('Select your local BASIC ROM'));
-  const synthetic=Buffer.alloc(32768,1);synthetic.set([0x20,0xfe]);synthetic[32766]=0x80;synthetic[32767]=0;
-  const rom=process.env.JR800_GAME_ROM?await fs.readFile(process.env.JR800_GAME_ROM):synthetic;
-  await page.locator('#browser-calendar-startup').uncheck();await page.locator('#jr8rom-file').setInputFiles({name:'owner.rom',mimeType:'application/octet-stream',buffer:rom});await page.locator('#boot-basic').click();
-  await page.waitForFunction(()=>document.querySelector('#saved-rom-status').textContent.includes('Remembered ROM:'));
+  if(process.env.JR800_GAME_ROM){
+   await page.goto(base);
+   await page.waitForFunction(()=>document.querySelector('#status').dataset.tone==='ready');
+   await page.locator('#browser-calendar-startup').uncheck();
+   await page.locator('#jr8rom-file').setInputFiles(process.env.JR800_GAME_ROM);
+   await page.locator('#boot-basic').click();
+   await page.waitForFunction(()=>document.querySelector('#saved-rom-status').textContent.includes('Remembered ROM:'));
+  }
   const tap=async key=>{const k={up:'w',down:'s',left:'a',right:'d',space:'Space',return:'Enter'}[key];await page.keyboard.down(k);await page.waitForTimeout(65);await page.keyboard.up(k);};
   const waitPixels=pixels=>page.waitForFunction(p=>window.motionFrames?.at(-1)?.bytes.every((v,i)=>v===p[i]),pixels,{timeout:15000});
   for(const fixture of fixtures){
@@ -35,6 +38,13 @@ const {chromium}=require('playwright');
     const frame=()=>{const c=document.querySelector('#lcd-panel'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,bytes=Array(1536).fill(0);for(let y=0;y<64;y++)for(let x=0;x<192;x++)if(d[(Math.floor((y+.5)*c.height/64)*c.width+Math.floor((x+.5)*c.width/192))*4]<120)bytes[(y>>3)*192+x]|=1<<(y&7);window.motionFrames.push({t:performance.now(),bytes});requestAnimationFrame(frame);};frame();
    });
    await tap('space');await page.waitForTimeout(250);for(let i=0;i<stage;i++){await tap('right');await page.waitForTimeout(100);}await tap('space');await waitPixels(initial);
+   if(id==='step-strike'){
+    // The first normal-looking frame is still inside the four 8-tick
+    // inversions. Wait for the remaining intro and its input gate.
+    const first=Number(await page.locator('#cycles').textContent());
+    await page.waitForFunction(start=>Number(document.querySelector('#cycles').textContent)-start>=800000,first);
+    await waitPixels(initial);
+   }
    await fs.writeFile(path.join(out,id+'-ready.png'),await page.locator('#lcd-panel').screenshot());
    let intermediates=0;
    for(const step of steps){

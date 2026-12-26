@@ -18,7 +18,13 @@ EmscriptenでReleaseビルドし、自動テストが成功した場合だけ`bu
 相対URLでWorkerとWASMを読み込むため、`https://<owner>.github.io/<repository>/`形式のURLに対応します。
 リポジトリ全体、ROM、WAV、非公開検証資料は配信対象にしません。
 
-## ROMを一度設定した後
+## 実機ROMなしでゲームを遊ぶ
+
+[ゲーム一覧](https://zabaglione.github.io/jr800-web-emulator/games/)から作品を選び、液晶画面をクリックしてSPACEを押してください。
+保存済みの実機ROMがなければ機械語専用の互換ROMで自動起動します。ROMファイルの選択やBASICの起動は不要です。
+保存済みの実機ROMがある場合も、[互換ROMでBOX SHIFTを試す](https://zabaglione.github.io/jr800-web-emulator/?program=box-shift&rom=builtin)ことができます。
+
+## 実機ROMでBASICを使う
 
 初回は手元の`.j8r`または32 KiBの`.rom`を選び、「BASICの起動」を押します。
 読み込みに成功すると、そのROMと起動設定をブラウザー内に保存します。

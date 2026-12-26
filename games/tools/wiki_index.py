@@ -63,8 +63,9 @@ def write_index(root, games, genres, verified, site, repo):
         return '\n'.join(rows) + '\n'
 
     home = (f'# JR-800 ゲームライブラリー\n\n'
-            f'ひとりでじっくり考える。CPUと読み合う。タイミングを合わせて駆け抜ける。\n'
-            f'**{len(games)}本**のゲームから、気になる画面と遊び方を見つけてください。\n\n'
+            f'**実機ROMがなくても、内蔵の互換ROMで全{len(games)}本を遊べます。**\n'
+            f'[ゲーム一覧]({site}games/)で作品を選ぶか、下の「プレイ」を押してください。液晶画面をクリックし、SPACEで開始します。\n'
+            '保存済みの実機ROMがある場合はそちらを使います。BASICには実機ROMが必要です。\n\n'
             '## ジャンルから探す\n\n'
             '| ジャンル | 作品数 | こんな遊びが好きなら |\n| --- | ---: | --- |\n')
     for genre in genres:
@@ -74,9 +75,6 @@ def write_index(root, games, genres, verified, site, repo):
     home += (f'\n[タイトル順の全作品]({link("All-Games")}) · '
              f'[タイトル画面ギャラリー](#user-content-タイトル画面ギャラリー) · '
              f'[はじめて遊ぶ方へ・共通操作]({link("Controls")})\n\n'
-             '**ROMを設定済みなら「プレイ」からすぐに起動できます。** '
-             '開いた画面をマウスでクリックし、SPACEで始めてください。'
-             f'初回の準備は[こちら]({link("Controls")})。\n\n'
              f'じっくり挑戦したい方には、[40面のパズルチャレンジ]({link("Puzzle-Challenges")})も。'
              '規定手数と追加目標を両立して、最高評価を狙えます。パスワードで続きから遊べます。\n\n'
              '## タイトル画面ギャラリー\n\n')
@@ -94,13 +92,13 @@ def write_index(root, games, genres, verified, site, repo):
             f'# {heading}\n\n[ゲーム一覧へ]({repo}/wiki)\n\n{intro}\n\n{table}')
     home += (f'[ページ先頭へ](#user-content-jr-800-ゲームライブラリー) · '
              f'[共通操作と起動方法]({link("Controls")})\n\n'
-             'ゲーム内の表示は英語です。JR-HuBASIC 1.0を使ったWebエミュレーターで確認しています。'
+             'ゲーム内の表示は英語です。互換ROMでの確認範囲は共通操作のページをご覧ください。'
              '実機での動作・音声は未確認です。\n')
     (wiki / 'Home.md').write_text(home)
     (root / 'docs/games/README.md').write_text(home)
 
     all_games = (f'# タイトル順の全作品\n\n[画像付きのゲーム一覧へ]({repo}/wiki)\n\n'
-                 f'{len(games)}本をタイトル順に並べています。\n\n'
+                 f'{len(games)}本をタイトル順に並べています。実機ROMがなくても「プレイ」から互換ROMで遊べます。\n\n'
                  '| ゲーム | ジャンル | 楽しみ方・起動 |\n| --- | --- | --- |\n')
     by_genre = {genre['id']: genre for genre in genres}
     for game in sorted(games, key=lambda g: g['title']):
@@ -112,9 +110,9 @@ def write_index(root, games, genres, verified, site, repo):
 
     controls = (f'# はじめて遊ぶ方へ・共通操作\n\n[ゲーム一覧へ]({repo}/wiki)\n\n'
                 '## プレイを始める\n\n'
-                '1. 気になるゲームの「プレイ」を押します。\n'
-                '2. 初回は自分で用意したBASIC ROMを選び、BASICを起動します。'
-                '同じサイト・ブラウザーでROMを保存済みなら、自動でタイトル画面へ進みます。\n'
+                f'1. [ゲーム一覧]({site}games/)で作品を選びます。実機ROMがなくても遊べます。\n'
+                '2. 保存済みの実機ROMがあればそれを使い、なければ機械語専用の互換ROMで自動起動します。'
+                '保存済みでも、ゲームのURLの末尾に `&rom=builtin` を付ければ互換ROMで遊べます。\n'
                 '3. **画面をマウスでクリックしてください。** 音声とキーボード操作が有効になります。\n'
                 '4. SPACEで開始します。難易度やステージの選択は方向キーとSPACEで操作します。\n\n'
                 '画面下の仮想キーも使えます。作品ごとの操作やルールは「遊び方を見る」に掲載しています。\n\n')
