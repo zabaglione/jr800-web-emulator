@@ -44,7 +44,11 @@ const {chromium}=require('playwright');
    catalog.programs.map(p=>url+'?program='+p.id).sort());
   await page.locator('#language-toggle').click();
   assert.match(await page.locator('main strong').textContent(),/互換ROM/);
-  assert.ok(await page.locator('.grid img').evaluateAll(images=>images.every(i=>i.complete&&i.naturalWidth>0)));
+  // The language selector may be ready before remote title images finish.
+  await page.waitForLoadState('load');
+  const images=page.locator('.grid img');
+  assert.equal(await images.count(),catalog.programs.length);
+  assert.deepEqual(await images.evaluateAll(nodes=>nodes.filter(img=>!img.complete||!img.naturalWidth).map(img=>img.src)),[]);
   await page.locator('.grid a[href="../?program=box-shift"]').click();
   await page.waitForFunction(()=>document.querySelector('#status').dataset.tone==='running');
   for(const program of catalog.programs){

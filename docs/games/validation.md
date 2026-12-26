@@ -12,6 +12,14 @@
 
 再現にはWASM Releaseをビルドし、`ctest --preset wasm-release -R '^machine_code_rom$'` を実行します。Chromeの検査はPlaywrightとChromeを用意し、`JR800_GAME_ROM` と `JR800_GAME_SITE_URL` を未設定にして `node tests/browser_program_launch_test.cjs build/wasm-release/web` を実行します。この検査の対象は上記の操作経路です。全ステージや実機ROMのルーチンを使う任意の機械語プログラムの互換性は保証しません。
 
+### 公開サイトでの確認
+
+[配信版 b26b950](https://github.com/zabaglione/jr800-web-emulator/actions/runs/51898412368)の[ゲーム一覧](https://zabaglione.github.io/jr800-web-emulator/games/)で全52本のリンクと画像を確認しました。J8Aとタイトル画像のSHA-256は全件ローカル版と一致しました。
+
+実機ROMを保存していないChromeで、全52本のタイトル表示、キーボードと仮想キー、音声再生の予約、BREAK終了を確認しました。BOX SHIFTでは終了後の再起動と、保存した合成ROMを上書きせずに互換ROMを指定できることも確認しました。日本語は幅390px・1440px、英語は幅320px・1024pxでトップ、一覧、起動後の表示を確認しました。
+
+同じ検査には `JR800_GAME_ROM` を未設定にして、`JR800_GAME_SITE_URL=https://zabaglione.github.io/jr800-web-emulator/ node tests/browser_program_launch_test.cjs build/wasm-release/web` を使います。
+
 ## POLY DEFENDERのポリゴン表示強化（2026-09-15）
 
 陰影付きの自機・編隊、上下から突き出す2面の結晶、中央に浮く3面の回転体、約40px高の最終ボスを描き分けました。BGMを削り、15種類のSEとジングルを残しています。
